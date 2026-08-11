@@ -75,9 +75,17 @@ func Transcribe(opts Options) (*transcript.Result, error) {
 		return nil, fmt.Errorf("read audio file: %w", err)
 	}
 
+	// verbose_json (segments/word-level timestamps) is only supported by the
+	// legacy whisper-1 model. Newer models (gpt-4o-transcribe,
+	// gpt-4o-mini-transcribe, gpt-transcribe, ...) only accept json/text.
+	responseFormat := "json"
+	if opts.Model == "whisper-1" {
+		responseFormat = "verbose_json"
+	}
+
 	fields := map[string]string{
 		"model":           opts.Model,
-		"response_format": "verbose_json",
+		"response_format": responseFormat,
 	}
 	if opts.Language != "" {
 		fields["language"] = opts.Language
