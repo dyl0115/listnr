@@ -1,20 +1,17 @@
 # listnr
 
-A small, local speech-to-text CLI. It wraps [whisper.cpp](https://github.com/ggerganov/whisper.cpp)
+A small speech-to-text CLI. It calls [OpenAI's transcription API](https://platform.openai.com/docs/guides/speech-to-text)
 and prints a clean, stable text/JSON contract, so other services (a dyboard
 automation, for example) can shell out to it without caring which engine
 sits underneath.
 
-Audio never leaves the machine listnr runs on — no cloud API, no key to
-manage.
+Audio is sent to the OpenAI API for transcription — this is not a fully
+local/offline tool. You'll need an OpenAI API key.
 
 ## Prerequisites
 
 - Go 1.22+ (to build)
-- [whisper.cpp](https://github.com/ggerganov/whisper.cpp) built, with its
-  CLI binary (`whisper-cli`, formerly `main`) on your `PATH`
-- A whisper GGML model file (e.g. download via whisper.cpp's
-  `models/download-ggml-model.sh small`)
+- An OpenAI API key with access to the transcription endpoint
 
 ## Install
 
@@ -32,19 +29,19 @@ go build -o bin/listnr ./cmd/listnr
 
 ```sh
 # plain text to stdout
-listnr recording.m4a --model ~/models/ggml-small.bin
+listnr recording.m4a --api-key sk-...
 
 # text + timestamped segments, as JSON
-listnr recording.m4a --model ~/models/ggml-small.bin --json
+listnr recording.m4a --api-key sk-... --json
 ```
 
-Model path and language can also be set via environment variables so you
-don't have to pass flags every call:
+API key, model, and language can also be set via environment variables so
+you don't have to pass flags every call:
 
 ```sh
-export LISTNR_MODEL_PATH=~/models/ggml-small.bin
-export LISTNR_LANGUAGE=ko          # default: ko
-export LISTNR_WHISPER_BIN=whisper-cli  # default: whisper-cli
+export OPENAI_API_KEY=sk-...
+export LISTNR_OPENAI_MODEL=whisper-1  # default: whisper-1
+export LISTNR_LANGUAGE=ko             # default: ko
 
 listnr recording.m4a
 ```
@@ -63,11 +60,15 @@ listnr recording.m4a
 ```
 
 This is the contract downstream tools should rely on — it stays the same
-even if the engine backing `internal/whisper` ever changes.
+even if the engine backing `internal/openai` ever changes. Note that
+timestamped segments require a model that supports `verbose_json`
+(`whisper-1` does); other OpenAI transcription models may only fill in
+`text`.
 
 ## Why a CLI instead of a server
 
 listnr is meant to be invoked as a subprocess by whatever needs a
 transcript (a dyboard backend route that receives uploaded audio, a
 script, a cron job) rather than running as its own long-lived service.
-Keeps it simple, reusable, and easy to swap out.
+Keeps it simple, reusable, and easy to swap out — and keeps the OpenAI
+API key in one place instead of every caller needing its own.
