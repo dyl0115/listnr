@@ -1,9 +1,9 @@
 // Package transcript defines listnr's stable output schema.
 //
 // This is intentionally decoupled from whatever speech-to-text engine
-// backs it today (whisper.cpp), so callers (dyboard backend, or anything
-// else that shells out to listnr) have a contract that doesn't change if
-// the engine underneath ever does.
+// backs it today (the OpenAI API), so callers (dyboard backend, or
+// anything else that shells out to listnr) have a contract that doesn't
+// change if the engine underneath ever does.
 package transcript
 
 // Segment is one chunk of recognized speech with its timing.

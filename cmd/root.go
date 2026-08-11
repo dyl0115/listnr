@@ -5,21 +5,21 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/dyl0115/listnr/internal/whisper"
+	"github.com/dyl0115/listnr/internal/openai"
 	"github.com/spf13/cobra"
 )
 
 var (
-	modelPath  string
-	language   string
-	whisperBin string
-	asJSON     bool
+	model    string
+	language string
+	apiKey   string
+	asJSON   bool
 )
 
 var rootCmd = &cobra.Command{
 	Use:   "listnr [audio file]",
-	Short: "Local speech-to-text CLI",
-	Long: "listnr transcribes an audio file to text using a local Whisper model (via whisper.cpp).\n" +
+	Short: "Speech-to-text CLI backed by the OpenAI API",
+	Long: "listnr transcribes an audio file to text using OpenAI's hosted transcription API.\n" +
 		"It prints plain text by default; pass --json for text + timestamped segments,\n" +
 		"which is the contract other tools (e.g. a dyboard automation) can rely on.",
 	Args:          cobra.ExactArgs(1),
@@ -31,11 +31,11 @@ var rootCmd = &cobra.Command{
 			return fmt.Errorf("audio file not found: %s", audioPath)
 		}
 
-		result, err := whisper.Transcribe(whisper.Options{
-			AudioPath:  audioPath,
-			ModelPath:  modelPath,
-			Language:   language,
-			WhisperBin: whisperBin,
+		result, err := openai.Transcribe(openai.Options{
+			AudioPath: audioPath,
+			APIKey:    apiKey,
+			Model:     model,
+			Language:  language,
 		})
 		if err != nil {
 			return err
@@ -59,12 +59,12 @@ func Execute() error {
 }
 
 func init() {
-	rootCmd.Flags().StringVarP(&modelPath, "model", "m", envOrDefault("LISTNR_MODEL_PATH", ""),
-		"path to a whisper.cpp GGML model file (or set LISTNR_MODEL_PATH)")
+	rootCmd.Flags().StringVarP(&model, "model", "m", envOrDefault("LISTNR_OPENAI_MODEL", "whisper-1"),
+		"OpenAI transcription model to use (or set LISTNR_OPENAI_MODEL)")
 	rootCmd.Flags().StringVarP(&language, "language", "l", envOrDefault("LISTNR_LANGUAGE", "ko"),
 		"language hint for transcription")
-	rootCmd.Flags().StringVar(&whisperBin, "whisper-bin", envOrDefault("LISTNR_WHISPER_BIN", "whisper-cli"),
-		"whisper.cpp binary to invoke")
+	rootCmd.Flags().StringVar(&apiKey, "api-key", os.Getenv("OPENAI_API_KEY"),
+		"OpenAI API key (or set OPENAI_API_KEY)")
 	rootCmd.Flags().BoolVar(&asJSON, "json", false,
 		"print text + timestamped segments as JSON instead of plain text")
 }
